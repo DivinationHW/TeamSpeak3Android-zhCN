@@ -1,0 +1,19 @@
+# Proprietary input and generated reverse-engineering output
+TeamSpeak.apk
+TeamSpeak-decompiled/
+build/
+.tools/
+.gh-config/
+.github-publish/
+*.keystore
+*.jks
+
+# Local translation caches may contain request data and are not source files
+translation-cache*.json
+
+# Local IDE/OS files
+.idea/
+.vscode/
+*.user
+Thumbs.db
+Desktop.ini
