@@ -1,36 +1,66 @@
-# TeamSpeak 3 Android 简体中文补丁
+# TeamSpeak 3 Android 简体中文本地化补丁
 
-这是针对 TeamSpeak 3 Android 3.4.9（versionCode 333）的非官方简体中文本地化补丁。
+这是针对 TeamSpeak 3 Android `3.4.9`（`versionCode 333`）的非官方简体中文本地化项目。项目提供中文语言资源、保守型语言映射补丁、APK 重建脚本以及完整性检查工具。
 
-## 当前状态
+> 本项目与 TeamSpeak 官方无关。TeamSpeak 的名称、图标、应用程序代码和相关资源归其权利人所有。
 
-- 语言资源：834 条，已完成占位符和 HTML 标签一致性检查。
-- 语言选择：将系统中文（`zh`）映射到中文语言资源。
-- 原生语音、服务器连接、账号和网络逻辑未修改。
-- APK 需要使用本地密钥重新签名，因此不能直接覆盖 Google Play 安装的官方版本。
-- 本机未连接 Android 设备，尚未完成 `adb` 实机启动测试。
+## 项目状态
 
-## 使用范围与免责声明
+- 中文语言资源：834 条。
+- 翻译审计：占位符和 HTML 标签匹配，未发现乱码或明显机翻残留。
+- APK 包名：`com.teamspeak.ts3client`。
+- 应用版本：`3.4.9`，`versionCode 333`。
+- 最低 Android API：17；目标 Android API：35。
+- 原生语音、服务器连接、账号、同步和网络通信逻辑未修改。
 
-本项目只适用于已经合法取得 TeamSpeak 3 Android 的用户进行个人本地化使用。TeamSpeak 名称、图标、应用代码和相关资源归其权利人所有；本项目不是 TeamSpeak 官方项目，也不授予任何再分发权。
+## 下载
 
-仓库默认不包含原始 APK、反编译产物、签名私钥或翻译缓存。请仅对自己合法取得的 APK 使用这些脚本，并自行确认所在地区的法律和软件许可要求。
+正式构建请从 [GitHub Releases](https://github.com/DivinationHW/TeamSpeak3Android-zhCN/releases/latest) 下载：
 
-## 构建环境
+`TeamSpeak-3.4.9-zhCN.apk`
+
+### 支持架构
+
+这是一个包含多个 ABI 的通用 APK，当前内置：
+
+- `arm64-v8a`：64 位 ARM Android 手机和平板。
+- `x86_64`：64 位 x86 Android 模拟器及兼容设备。
+
+当前 APK 未内置 `armeabi-v7a`、`x86` 或 `riscv64` 原生库。安装前请确认设备架构兼容。
+
+### 当前发布包校验
+
+- 文件大小：`32,446,964` bytes
+- SHA-256：`917DC4685692B6A4DD3453E16A0ED3686FEEC2ED68EDD526479380BF8536D40D`
+
+## 安装说明
+
+1. 备份 TeamSpeak 数据。
+2. 从 Releases 下载 APK，并允许系统安装来自此来源的应用。
+3. 如果无法覆盖 Google Play 版本，请先卸载官方版本，再安装本地化版本。
+4. 本地化 APK 使用独立签名，不能与 Google Play 官方签名互相覆盖更新。
+
+这是旁加载版本，Google Play 后续更新可能覆盖本地化版本。
+
+## 从合法取得的 APK 构建
+
+本项目默认不提交原始 APK、反编译目录、构建产物、翻译缓存或签名私钥。请使用自己合法取得的 `TeamSpeak.apk`。
+
+### 环境要求
 
 - Windows PowerShell
 - Java JDK 17 或更高版本
-- jadx（仅用于反编译和构建后检查）
+- jadx：用于反编译和构建后检查
 
-## 构建步骤
+### 构建流程
 
-1. 将自己合法取得的 APK 复制为仓库根目录的 `TeamSpeak.apk`。
-2. 使用 jadx 或安卓反编译工具，将 APK 输出到 `TeamSpeak-decompiled`。
-3. 准备中文语言文件：
+1. 将原始安装包放在仓库根目录，并命名为 `TeamSpeak.apk`。
+2. 使用 jadx 或安卓反编译工具输出到 `TeamSpeak-decompiled`。
+3. 准备中文资源文件：
 
    `TeamSpeak-decompiled/resources/assets/lang/lang_zh.xml`
 
-4. 生成保守版语言映射补丁：
+4. 生成保守型语言映射补丁：
 
    ```powershell
    .\patch-safe-locale.ps1 `
@@ -38,7 +68,7 @@
      -OutputDex .\build\classes-safe.dex
    ```
 
-5. 使用原语言文件槽位重建 APK：
+5. 重建未签名 APK，并把中文资源写入原语言文件槽位：
 
    ```powershell
    .\rebuild-apk.ps1 `
@@ -50,7 +80,7 @@
      -ReplaceExistingLanguageAsset
    ```
 
-6. 使用自己的密钥签名：
+6. 使用你自己的发布密钥签名：
 
    ```powershell
    jarsigner `
@@ -60,7 +90,7 @@
      your-alias
    ```
 
-7. 检查语言资源和 DEX 完整性：
+7. 运行验证脚本：
 
    ```powershell
    .\verify-safe-apk.ps1 `
@@ -72,14 +102,21 @@
      -ChineseFile .\TeamSpeak-decompiled\resources\assets\lang\lang_zh.xml
    ```
 
-## 文件说明
+## 目录说明
 
-- `patch-safe-locale.ps1`：只修改语言代码指令，保留原始 DEX 字符串池布局。
-- `rebuild-apk.ps1`：替换 DEX 和语言资源并生成未签名 APK。
-- `verify-safe-apk.ps1`：检查两份 DEX、语言资源和 JAR 签名。
+- `patch-safe-locale.ps1`：推荐使用的保守型语言映射补丁。
+- `rebuild-apk.ps1`：替换 DEX 和语言资源，生成未签名 APK。
+- `verify-safe-apk.ps1`：检查两份 DEX、资源一致性和 JAR 签名。
 - `audit-zh.ps1`：检查条目数量、乱码、占位符和 HTML 标签。
-- `TeamSpeak-zhCN-build-report.md`：当前构建的结构分析、调用流程和校验记录。
+- `apply-zh-overrides.ps1`、`translate-lang.ps1`：翻译资源处理工具。
+- `TeamSpeak-zhCN-build-report.md`：构建分析、调用流程和校验记录。
 
-## 安装提示
+## 已知限制
 
-这是个人签名的旁加载 APK。安装前请备份数据；如果无法覆盖官方版本，请先卸载官方版本。Google Play 更新可能覆盖本地化版本。
+- 当前没有连接 Android 设备或模拟器，因此未完成 `adb` 实机启动测试。
+- APK 使用个人签名，不能作为官方版本发布，也不能直接提交到 Google Play 覆盖原应用。
+- TeamSpeak 服务端版本、Android 系统版本和设备 ABI 可能影响实际运行情况。
+
+## 使用与再分发
+
+请仅对自己合法取得的 TeamSpeak 3 Android 使用本项目，并自行确认所在地的版权、软件许可和再分发要求。公开发布的 APK 仅用于本项目授权范围内的本地化测试和个人使用；不提供 TeamSpeak 官方授权或再分发许可。

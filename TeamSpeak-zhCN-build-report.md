@@ -9,6 +9,7 @@
 ## 实现摘要
 
 - 原 APK 包名：`com.teamspeak.ts3client`，版本：`3.4.9`（versionCode `333`）。
+- APK ABI：`arm64-v8a`、`x86_64`；未包含 `armeabi-v7a`、`x86` 或 `riscv64` 原生库。
 - 主入口：`com.teamspeak.ts3client.StartGUIFragment`；应用类：`Ts3Application`。
 - 语言加载器：`p016b5.C1421c`，从 `assets/lang/*.xml` 读取键值并合并到英文基础字典。
 - 语言枚举原本没有中文；将现有 `pl` 语言代码引用改为 `zh`，并把中文语言资源写入原有的 `assets/lang/lang_PL.xml` 槽位，避免改动 DEX 字符串池布局。
