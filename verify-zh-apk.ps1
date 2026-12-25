@@ -2,10 +2,13 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$ApkFile,
     [Parameter(Mandatory = $true)]
-    [string]$LanguageFile
+    [string]$LanguageFile,
+    [string]$BuildToolsDir,
+    [string]$ExpectedSignerSha256
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'apk-packaging.ps1')
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type @"
 using System;
@@ -68,7 +71,7 @@ try {
     $classes = Read-BytesFromZip $zip 'classes.dex'
     $classes2 = Read-BytesFromZip $zip 'classes2.dex'
     $embeddedLanguage = Read-BytesFromZip $zip 'assets/lang/lang_zh.xml'
-    $signatureEntries = @($names | Where-Object { $_ -match '^META-INF/.+\.(SF|RSA|DSA)$' })
+    $signatureEntries = @($names | Where-Object { $_ -match '^META-INF/.+\.(SF|RSA|DSA|EC)$' })
     if (-not $signatureEntries.Count) { throw 'No APK signature entry found' }
 } finally { $zip.Dispose() }
 
@@ -118,9 +121,7 @@ foreach ($needle in @('zh', 'lang_zh.xml', '中文', '书签列表', '身份列�
     }
 }
 
-$jarsigner = Get-Command jarsigner -ErrorAction Stop
-& $jarsigner.Source -verify $apkPath 1>$null 2>$null
-if ($LASTEXITCODE -ne 0) { throw "jarsigner verification failed with exit code $LASTEXITCODE" }
+Test-ApkPackaging $apkPath $BuildToolsDir $ExpectedSignerSha256
 
 [pscustomobject]@{
     ApkBytes = (Get-Item -LiteralPath $apkPath).Length
@@ -133,5 +134,6 @@ if ($LASTEXITCODE -ne 0) { throw "jarsigner verification failed with exit code $
     DexAdler32 = "$classesAdler, classes2=$classes2Adler"
     PatchedLanguageStrings = 'zh, lang_zh.xml, 中文'
     SignatureEntries = $signatureEntries -join ', '
-    JarsignerVerify = 'PASS'
+    ApkSignerVerify = 'PASS (v1 + v2 or higher)'
+    ZipAlignVerify = 'PASS (resources.arsc stored; 4-byte / 16 KiB alignment)'
 } | Format-List

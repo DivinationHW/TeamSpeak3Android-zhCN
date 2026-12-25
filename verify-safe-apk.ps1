@@ -2,10 +2,13 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$ApkFile,
     [Parameter(Mandatory = $true)]
-    [string]$LanguageFile
+    [string]$LanguageFile,
+    [string]$BuildToolsDir,
+    [string]$ExpectedSignerSha256
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'apk-packaging.ps1')
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type @"
 using System;
@@ -86,7 +89,7 @@ try {
     $classes = Read-Entry $zip 'classes.dex'
     $classes2 = Read-Entry $zip 'classes2.dex'
     $language = Read-Entry $zip 'assets/lang/lang_PL.xml'
-    $signatureEntries = @($names | Where-Object { $_ -match '^META-INF/.+\.(SF|RSA|DSA)$' })
+    $signatureEntries = @($names | Where-Object { $_ -match '^META-INF/.+\.(SF|RSA|DSA|EC)$' })
     if (-not $signatureEntries.Count) { throw 'No APK signature entry found' }
 } finally { $zip.Dispose() }
 
@@ -105,9 +108,7 @@ if ($classes[$safeOffset] -ne 0x1a -or [BitConverter]::ToUInt16($classes, $safeO
     throw 'Safe locale const-string patch is not present at the expected code item'
 }
 
-$jarsigner = Get-Command jarsigner -ErrorAction Stop
-& $jarsigner.Source -verify $apkPath 1>$null 2>$null
-if ($LASTEXITCODE -ne 0) { throw "jarsigner verification failed with exit code $LASTEXITCODE" }
+Test-ApkPackaging $apkPath $BuildToolsDir $ExpectedSignerSha256
 
 [pscustomobject]@{
     ApkBytes = (Get-Item -LiteralPath $apkPath).Length
@@ -119,5 +120,6 @@ if ($LASTEXITCODE -ne 0) { throw "jarsigner verification failed with exit code $
     Classes2DexAdler32 = $classes2Adler
     DEXLayout = 'Original string pool/layout preserved; one const-string locale reference patched'
     SignatureEntries = $signatureEntries -join ', '
-    JarsignerVerify = 'PASS'
+    ApkSignerVerify = 'PASS (v1 + v2 or higher)'
+    ZipAlignVerify = 'PASS (resources.arsc stored; 4-byte / 16 KiB alignment)'
 } | Format-List

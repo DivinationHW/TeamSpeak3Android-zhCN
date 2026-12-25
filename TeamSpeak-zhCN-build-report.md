@@ -1,6 +1,17 @@
 # TeamSpeak Android 3.4.9 简体中文补丁
 
-## 产物
+## r2 打包兼容性修复（2026-12-25）
+
+- 旧包的 `resources.arsc` 使用 Deflate 且未按 4 字节对齐；APK 只有 v1 签名。Android 11+ 对目标 SDK 35 的应用拒绝此种打包。原包的 v1 SHA-384 算法也未通过 `apksigner` 对 API 17–20 的验证。
+- r2 从旧公开发行包重打包，移除旧签名，`resources.arsc`、原生库使用 Stored，`zipalign -P 16 -f 4` 后使用 `apksigner` 签名并校验 v1/v2/v3。
+- 验证结果：Android SDK Build Tools 35.0.0 `apksigner verify --verbose --print-certs`、`zipalign -c -P 16 4`、`verify-safe-apk.ps1` 通过；min SDK 17 / target SDK 35；arm64-v8a / x86_64；834 条语言资源及 DEX 校验值未变化。2227 个非签名 ZIP 条目的解压内容 SHA-256 全部一致。
+- r2 文件：`TeamSpeak-3.4.9-zhCN-r2.apk`（52,552,956 bytes），SHA-256：`2EB64CD9EA4A3EBF1FA5CC641CDCB9C17E7BFC15FE8A027C804969E735E5C4C7`。
+- r2 签名证书 SHA-256：`4A99A2EA43A7A8F4B33BC0AB23A6BF1530E5DD37848D963C7017D9154AB9C8B3`。旧签名密钥不可解锁，经维护者确认更换签名。**不能覆盖安装旧签名版或官方版**，须备份后卸载旧版再安装。后续 r2 更新必须复用此签名身份。
+- 未执行实机/模拟器安装或启动；静态签名/打包门禁通过，不将其误称为实机运行测试。
+
+## 旧发行包（历史记录）
+
+### 产物
 
 - `build/TeamSpeak-3.4.9-zhCN.apk`：已签名的旁加载 APK（32,446,964 bytes）。
 - `TeamSpeak-decompiled/`：jadx 反编译输出。
